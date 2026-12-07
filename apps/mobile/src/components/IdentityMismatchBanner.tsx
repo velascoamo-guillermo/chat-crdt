@@ -2,6 +2,7 @@ import { memo, useCallback, useState } from "react";
 import { Alert, StyleSheet } from "react-native";
 import { Button, Column, Host, Text, glassActionPill, glassCard, useChatTheme } from "../ui";
 import { useAuthStore } from "../store/auth.store";
+import { useRoomE2eeState } from "../store/rooms.store";
 import { IDENTITY_BANNER_COPY as COPY, resetDeviceKeyFlow, showIdentityBanner } from "../chat/identityBanner";
 
 // Destructive confirm (owner policy a): resetting revokes the key the user's
@@ -25,9 +26,10 @@ function confirmReset(): Promise<boolean> {
  * published for the account (identityStatus 'mismatch'). Offers to replace
  * it, which republishes from this device.
  */
-export const IdentityMismatchBanner = memo(function IdentityMismatchBanner() {
+export const IdentityMismatchBanner = memo(function IdentityMismatchBanner({ roomId }: { roomId: string }) {
   const t = useChatTheme();
   const status = useAuthStore((s) => s.identityStatus);
+  const roomState = useRoomE2eeState(roomId);
   const resetIdentity = useAuthStore((s) => s.resetIdentity);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -46,7 +48,7 @@ export const IdentityMismatchBanner = memo(function IdentityMismatchBanner() {
     setFailed(outcome === "failed");
   }, [resetIdentity]);
 
-  if (!showIdentityBanner(status)) return null;
+  if (!showIdentityBanner(status, roomState)) return null;
 
   return (
     <Host matchContents={{ vertical: true }} style={styles.host} testID="identity-mismatch-banner">

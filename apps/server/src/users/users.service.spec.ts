@@ -108,6 +108,17 @@ describe('UsersService', () => {
       await expect(service.setPublicKey('user-1', 'raced-key')).rejects.toThrow(ConflictException);
     });
 
+    it('rethrows a unique violation on another field instead of reporting a taken key', async () => {
+      const other = new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`email`)', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['email'] },
+      });
+      mockPrisma.$transaction.mockRejectedValue(other);
+
+      await expect(service.setPublicKey('user-1', 'k')).rejects.toBe(other);
+    });
+
     it('does not swallow other database errors', async () => {
       const boom = new Error('connection lost');
       mockPrisma.$transaction.mockRejectedValue(boom);

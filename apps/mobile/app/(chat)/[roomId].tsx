@@ -424,7 +424,7 @@ export default function ChatScreen() {
           keyboard is closed; open, it docks on the keyboard edge. */}
       <KeyboardStickyView style={[styles.composer]} offset={{ closed: -bottom, opened: 0 }}>
         <View onLayout={handleComposerLayout}>
-          <IdentityMismatchBanner />
+          <IdentityMismatchBanner roomId={roomId} />
           {canEnableE2ee ? <EnableEncryptionBanner roomId={roomId} /> : null}
           {!composerReady ? (
             <View style={[styles.e2eeBanner, { backgroundColor: t.surface, borderColor: t.border }]}>

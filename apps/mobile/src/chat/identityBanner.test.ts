@@ -5,7 +5,14 @@ import { IDENTITY_BANNER_COPY, resetDeviceKeyFlow, showIdentityBanner } from './
 describe('showIdentityBanner (T15 fix 2)', () => {
   it('shows only when this device holds a different key than the published one', () => {
     const statuses: (IdentityStatus | null)[] = [null, 'ok', 'published', 'adopted-legacy', 'republished', 'mismatch'];
-    expect(statuses.filter(showIdentityBanner)).toEqual(['mismatch']);
+    expect(statuses.filter((s) => showIdentityBanner(s, 'e2ee'))).toEqual(['mismatch']);
+  });
+
+  // T15 fix 3: the key only matters where there is something encrypted to read.
+  it('stays hidden in plaintext rooms and while the room state is unresolved', () => {
+    expect(showIdentityBanner('mismatch', 'plaintext')).toBe(false);
+    expect(showIdentityBanner('mismatch', 'unknown')).toBe(false);
+    expect(showIdentityBanner('mismatch', 'e2ee')).toBe(true);
   });
 });
 

@@ -13,6 +13,16 @@ export interface PublishedKey {
   publicKeyFp: string | null;
 }
 
+// Only the fp index means "key taken"; any other unique violation is a bug to
+// surface, not a conflict to report. Postgres reports the fields, but fall
+// back to the index name ("User_publicKeyFp_key") in case it reports that.
+function isPublicKeyFpViolation(err: unknown): boolean {
+  if (!(err instanceof Prisma.PrismaClientKnownRequestError) || err.code !== 'P2002') return false;
+  const target = err.meta?.target;
+  if (Array.isArray(target)) return target.includes('publicKeyFp');
+  return typeof target === 'string' && target.includes('publicKeyFp');
+}
+
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
@@ -62,7 +72,7 @@ export class UsersService {
         this.prisma.user.update({ where: { id: userId }, data: { publicKey, publicKeyFp } }),
       ]);
     } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      if (isPublicKeyFpViolation(err)) {
         throw new ConflictException('Public key already in use');
       }
       throw err;

@@ -1,4 +1,5 @@
 import type { IdentityStatus } from '../crypto/keyFlows';
+import type { RoomE2eeState } from '../crypto/roomE2eeState';
 
 // T15 fix 2 (owner policy a): what the identity-mismatch banner says and does.
 // Kept free of React/native imports so it runs under bun test.
@@ -16,9 +17,13 @@ export const IDENTITY_BANNER_COPY = {
   cancel: 'Cancel',
 } as const;
 
-/** Only a mismatch needs the user: every other status already settled itself. */
-export function showIdentityBanner(status: IdentityStatus | null): boolean {
-  return status === 'mismatch';
+/**
+ * Only a mismatch needs the user (every other status already settled itself),
+ * and only in a room that is E2EE: plaintext rooms don't need the key, and
+ * 'unknown' must not be read as either, so it waits for the room to resolve.
+ */
+export function showIdentityBanner(status: IdentityStatus | null, roomState: RoomE2eeState): boolean {
+  return status === 'mismatch' && roomState === 'e2ee';
 }
 
 export type ResetOutcome = 'cancelled' | 'done' | 'failed';
@@ -38,5 +43,5 @@ export async function resetDeviceKeyFlow(deps: ResetDeps): Promise<ResetOutcome>
   } catch {
     return 'failed';
   }
-  return showIdentityBanner(deps.getStatus()) ? 'failed' : 'done';
+  return deps.getStatus() === 'mismatch' ? 'failed' : 'done';
 }

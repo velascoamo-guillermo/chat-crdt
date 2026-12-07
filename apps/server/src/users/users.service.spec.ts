@@ -1,10 +1,14 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { UsersService } from './users.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const mockPrisma = {
   user: {
     update: jest.fn(),
+    findUnique: jest.fn(),
+    findFirst: jest.fn(),
   },
   roomKeyGrant: {
     deleteMany: jest.fn(),
@@ -18,6 +22,7 @@ describe('UsersService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((ops: unknown[]) => Promise.all(ops));
+    mockPrisma.user.findFirst.mockResolvedValue(null);
     const module = await Test.createTestingModule({
       providers: [UsersService, { provide: PrismaService, useValue: mockPrisma }],
     }).compile();
@@ -75,6 +80,76 @@ describe('UsersService', () => {
 
       expect(mockPrisma.roomKeyGrant.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-1' } });
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+    // T15: a published key is how a device recognises its own legacy
+    // keypair, so one user must not be able to claim another user's key.
+    it("rejects a public key another user already published, leaving that user's grants alone", async () => {
+      mockPrisma.user.findFirst.mockResolvedValue({ id: 'user-2' });
+
+      await expect(service.setPublicKey('user-1', 'someone-elses-key')).rejects.toThrow(ConflictException);
+      expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
+        where: { publicKeyFp: expect.stringMatching(/^[0-9a-f]{128}$/), NOT: { id: 'user-1' } },
+        select: { id: true },
+      });
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    // T15 fix 2: the check above races; the unique index on publicKeyFp is
+    // what actually holds, and its violation must read as the same 409.
+    it('maps a unique violation on publicKeyFp (lost race) to ConflictException', async () => {
+      mockPrisma.$transaction.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`publicKeyFp`)', {
+          code: 'P2002',
+          clientVersion: 'test',
+          meta: { target: ['publicKeyFp'] },
+        }),
+      );
+
+      await expect(service.setPublicKey('user-1', 'raced-key')).rejects.toThrow(ConflictException);
+    });
+
+    it('rethrows a unique violation on another field instead of reporting a taken key', async () => {
+      const other = new Prisma.PrismaClientKnownRequestError('Unique constraint failed on the fields: (`email`)', {
+        code: 'P2002',
+        clientVersion: 'test',
+        meta: { target: ['email'] },
+      });
+      mockPrisma.$transaction.mockRejectedValue(other);
+
+      await expect(service.setPublicKey('user-1', 'k')).rejects.toBe(other);
+    });
+
+    it('does not swallow other database errors', async () => {
+      const boom = new Error('connection lost');
+      mockPrisma.$transaction.mockRejectedValue(boom);
+
+      await expect(service.setPublicKey('user-1', 'k')).rejects.toBe(boom);
+    });
+  });
+
+  // T15: lets a device compare its local identity with what's published,
+  // so a key replaced on another device is detected instead of overwritten.
+  describe('getPublicKey', () => {
+    it("returns the user's published key and fingerprint", async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ publicKey: 'pub', publicKeyFp: 'fp' });
+
+      await expect(service.getPublicKey('user-1')).resolves.toEqual({ publicKey: 'pub', publicKeyFp: 'fp' });
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        select: { publicKey: true, publicKeyFp: true },
+      });
+    });
+
+    it('returns nulls when nothing has been published yet', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ publicKey: null, publicKeyFp: null });
+
+      await expect(service.getPublicKey('user-1')).resolves.toEqual({ publicKey: null, publicKeyFp: null });
+    });
+
+    it('throws NotFound for an unknown user', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.getPublicKey('ghost')).rejects.toThrow(NotFoundException);
     });
   });
 });

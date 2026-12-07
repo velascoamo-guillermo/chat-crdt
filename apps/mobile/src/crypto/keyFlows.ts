@@ -1,5 +1,5 @@
 import sodium from 'react-native-libsodium';
-import { RoomKeyStore } from './keyStore';
+import { RoomKeyStore, type UserKeyStore } from './keyStore';
 import { computePublicKeyFp } from './publicKeyFp';
 import type { LibsodiumContentCipher } from './LibsodiumContentCipher';
 
@@ -21,39 +21,152 @@ async function authFetch<T>(ctx: KeyFlowsContext, path: string, init?: RequestIn
     const parsed: unknown = await res.json().catch(() => ({}));
     const body: ErrorBody = parsed && typeof parsed === 'object' ? (parsed as ErrorBody) : {};
     const message = Array.isArray(body.message) ? body.message.join(', ') : body.message;
-    throw new Error(message ?? `E2EE request failed: ${res.status}`);
+    throw new E2eeRequestError(res.status, message ?? `E2EE request failed: ${res.status}`);
   }
   return res.json() as Promise<T>;
 }
 
+export class E2eeRequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'E2eeRequestError';
+  }
+}
+
 /**
- * Ensures this device has a published X25519 identity — generating one if
- * missing. Covers both users registered before ADR-010 shipped (lazy
- * publish on next login/app start, per amendment #6) and the initial
- * publish for anyone new; republish-on-reinstall reuses the same call once
- * the local keypair is known to be gone (see PUT /users/me/public-key
- * deleting stale grants server-side).
+ * The user a token was issued to (its JWT `sub`), used only to pick which
+ * local key namespace to read — the server still verifies the token on
+ * every request, and scoping by the same id it authenticates keeps the
+ * local identity in lockstep with the account the server sees.
+ */
+export function userIdFromToken(token: string): string {
+  const payload = token.split('.')[1];
+  if (!payload) throw new Error('E2EE: malformed auth token');
+  const b64 = payload.replace(/-/g, '+').replace(/_/g, '/');
+  const parsed: unknown = JSON.parse(atob(b64.padEnd(b64.length + ((4 - (b64.length % 4)) % 4), '=')));
+  const sub = parsed && typeof parsed === 'object' ? (parsed as { sub?: unknown }).sub : undefined;
+  if (typeof sub !== 'string' || sub.length === 0) throw new Error('E2EE: auth token has no subject');
+  return sub;
+}
+
+/**
+ * Outcome of reconciling this device's identity for the signed-in user with
+ * the server's published key:
+ * - `ok`: local keypair matches what's published.
+ * - `published`: the server had no key; this device's (existing or fresh) one was published.
+ * - `adopted-legacy`: the pre-T15 device-wide keypair matched this user's published key and now belongs to them.
+ * - `republished`: no local keypair but a different one published (reinstall / new device,
+ *   ADR-010 Multi-device): a fresh one replaced it, which drops this user's grants server-side.
+ * - `mismatch`: a local keypair exists but the server holds a different one (replaced on another
+ *   device). Neither side is touched; grants sealed to the server key won't unwrap here.
+ */
+export type IdentityStatus = 'ok' | 'published' | 'adopted-legacy' | 'republished' | 'mismatch';
+
+interface PublishedKeyDto {
+  publicKey: string | null;
+  publicKeyFp: string | null;
+}
+
+// Callers (_layout's auth effect, every E2EE room mount) can race; two
+// overlapping first-time publishes would each PUT a different keypair and
+// could persist the one the server didn't keep.
+const inFlight = new Map<string, Promise<IdentityStatus>>();
+
+/**
+ * Ensures the signed-in user has a published X25519 identity on this device
+ * (T15: one per user, not per device). Covers users registered before
+ * ADR-010 shipped (lazy publish on next login/app start, per amendment #6),
+ * fresh registers, and several accounts sharing one device.
  *
  * Publish-then-persist, deliberately in that order (code review round 1,
- * Important #5): persisting the keypair locally BEFORE the PUT succeeded
- * would make this function's own early-return (`if (existing) return`)
- * permanently skip retrying — a keypair that exists locally but was never
- * actually published (e.g. the PUT failed the very first time this ran) is
- * a stuck state with no recovery path, since nothing else ever calls this
- * again with a fresh keypair once `existing` is non-null. Persisting only
- * after a successful PUT means a failed attempt leaves no local trace, so
- * the next call starts clean and actually retries.
+ * Important #5): persisting a freshly generated keypair BEFORE the PUT
+ * succeeded would leave a local key the server never saw, and the next call
+ * would treat it as established. Persisting only after a successful PUT
+ * means a failed attempt leaves no local trace, so the next call retries.
  */
-export async function ensureIdentityPublished(ctx: KeyFlowsContext, keyStore: RoomKeyStore): Promise<void> {
-  const existing = await keyStore.getIdentity();
-  if (existing) return;
+export function ensureIdentityPublished(ctx: KeyFlowsContext, keyStore: RoomKeyStore): Promise<IdentityStatus> {
+  const userId = userIdFromToken(ctx.token);
+  const pending = inFlight.get(userId);
+  if (pending) return pending;
+  return track(userId, reconcileIdentity(ctx, keyStore, userId));
+}
 
-  const kp = sodium.crypto_box_keypair('base64');
-  await authFetch(ctx, '/users/me/public-key', {
-    method: 'PUT',
-    body: JSON.stringify({ publicKey: kp.publicKey }),
+function track(userId: string, work: Promise<IdentityStatus>): Promise<IdentityStatus> {
+  const run = work.finally(() => {
+    if (inFlight.get(userId) === run) inFlight.delete(userId);
   });
-  await keyStore.setIdentity({ publicKey: kp.publicKey, privateKey: kp.privateKey });
+  inFlight.set(userId, run);
+  return run;
+}
+
+/**
+ * T15 fix 2 (owner policy a): the user chose to replace this device's key
+ * after a mismatch. Re-checks first (another sync may have resolved it), then
+ * publishes a fresh keypair — which revokes the key the other device holds,
+ * so that device loses access to encrypted history (ADR-010 reinstall path).
+ *
+ * Publish-then-overwrite, as in reconcileIdentity: a failed PUT leaves the
+ * old local key and the server untouched, still a mismatch.
+ */
+export function resetDeviceIdentity(ctx: KeyFlowsContext, keyStore: RoomKeyStore): Promise<IdentityStatus> {
+  const userId = userIdFromToken(ctx.token);
+  const previous = inFlight.get(userId)?.catch(() => undefined) ?? Promise.resolve();
+  return track(
+    userId,
+    previous.then(async () => {
+      const status = await reconcileIdentity(ctx, keyStore, userId);
+      if (status !== 'mismatch') return status;
+      await publishFreshIdentity(ctx, keyStore.forUser(userId));
+      return 'republished';
+    }),
+  );
+}
+
+async function reconcileIdentity(ctx: KeyFlowsContext, keyStore: RoomKeyStore, userId: string): Promise<IdentityStatus> {
+  const store = keyStore.forUser(userId);
+  const published = await authFetch<PublishedKeyDto>(ctx, '/users/me/public-key');
+  const local = await store.getIdentity();
+
+  if (local) {
+    if (published.publicKey === local.publicKey) return 'ok';
+    if (published.publicKey === null) {
+      try {
+        await putPublicKey(ctx, local.publicKey);
+        return 'published';
+      } catch (err) {
+        // 409: another account holds this public key (the T15 dedupe
+        // migration kept it with its oldest holder). It can never be this
+        // account's again, so replace it rather than retry forever.
+        if (!(err instanceof E2eeRequestError && err.status === 409)) throw err;
+        await publishFreshIdentity(ctx, store);
+        return 'republished';
+      }
+    }
+    return 'mismatch';
+  }
+
+  // Legacy migration: the device-wide keypair goes to the account whose
+  // published key matches it (and only the first such account on this
+  // device — see adoptLegacyIdentity); anyone else gets a fresh one.
+  if (published.publicKey !== null && (await keyStore.adoptLegacyIdentity(userId, published.publicKey))) {
+    return 'adopted-legacy';
+  }
+
+  await publishFreshIdentity(ctx, store);
+  return published.publicKey === null ? 'published' : 'republished';
+}
+
+async function publishFreshIdentity(ctx: KeyFlowsContext, store: UserKeyStore): Promise<void> {
+  const kp = sodium.crypto_box_keypair('base64');
+  await putPublicKey(ctx, kp.publicKey);
+  await store.setIdentity({ publicKey: kp.publicKey, privateKey: kp.privateKey });
+}
+
+async function putPublicKey(ctx: KeyFlowsContext, publicKey: string): Promise<void> {
+  await authFetch(ctx, '/users/me/public-key', { method: 'PUT', body: JSON.stringify({ publicKey }) });
 }
 
 interface PendingGrantDto {
@@ -80,12 +193,13 @@ export async function servePendingGrants(
   roomId: string,
   keyStore: RoomKeyStore
 ): Promise<number> {
+  const store = keyStore.forUser(userIdFromToken(ctx.token));
   const pending = await authFetch<PendingGrantDto[]>(ctx, `/rooms/${roomId}/keys/pending`);
   if (pending.length === 0) return 0;
 
   const grants: { userId: string; keyId: number; wrappedKey: string; recipientKeyFp: string }[] = [];
   for (const p of pending) {
-    const keyBase64 = await keyStore.getRoomKey(roomId, p.keyId);
+    const keyBase64 = await store.getRoomKey(roomId, p.keyId);
     if (!keyBase64) continue; // this device doesn't hold that epoch either
 
     const keyBytes = sodium.from_base64(keyBase64);
@@ -112,13 +226,24 @@ export async function fetchAndLoadMyGrants(
   keyStore: RoomKeyStore,
   cipher: LibsodiumContentCipher
 ): Promise<void> {
-  const identity = await keyStore.getIdentity();
+  const store = keyStore.forUser(userIdFromToken(ctx.token));
+  const identity = await store.getIdentity();
   if (!identity) return; // no identity yet — nothing to unwrap with
 
   const myGrants = await authFetch<MyGrantDto[]>(ctx, `/rooms/${roomId}/keys`);
   const privateKey = sodium.from_base64(identity.privateKey);
   const publicKey = sodium.from_base64(identity.publicKey);
 
+  // T15 fix 1: unlock first, persist after. Keystore ops can take seconds
+  // each under load (T16 report), so the hot path is one epoch read: grants
+  // above this user's highest cached epoch can't be cached yet and go
+  // straight to the cipher; persisting happens after every key is loaded.
+  //
+  // A key already cached for an epoch always wins over a grant for it and is
+  // never overwritten: a substituted grant (malicious server or member) must
+  // not replace a key this device already trusts.
+  const cachedCurrent = await store.getCachedCurrentEpoch(roomId).catch(() => null);
+  const toCache: { keyId: number; keyBytes: Uint8Array }[] = [];
   for (const grant of myGrants) {
     // Per-grant isolation (code review round 1, Important #4): one bad row
     // (corrupted wrappedKey, a grant sealed to a since-rotated identity that
@@ -127,18 +252,23 @@ export async function fetchAndLoadMyGrants(
     // unwrap — that would turn a single-epoch problem into "this member
     // can't decrypt this room at all".
     try {
-      const cached = await keyStore.getRoomKey(roomId, grant.keyId);
-      if (cached) {
-        cipher.setKey(grant.keyId, sodium.from_base64(cached));
-        continue;
+      if (cachedCurrent !== null && grant.keyId <= cachedCurrent) {
+        const cached = await store.getRoomKey(roomId, grant.keyId);
+        if (cached) {
+          cipher.setKey(grant.keyId, sodium.from_base64(cached));
+          continue;
+        }
       }
-      const wrapped = sodium.from_base64(grant.wrappedKey);
-      const keyBytes = sodium.crypto_box_seal_open(wrapped, publicKey, privateKey);
-      await keyStore.cacheRoomKey(roomId, grant.keyId, sodium.to_base64(keyBytes));
+      const keyBytes = sodium.crypto_box_seal_open(sodium.from_base64(grant.wrappedKey), publicKey, privateKey);
       cipher.setKey(grant.keyId, keyBytes);
+      toCache.push({ keyId: grant.keyId, keyBytes });
     } catch {
       continue;
     }
+  }
+
+  for (const { keyId, keyBytes } of toCache) {
+    await store.cacheRoomKey(roomId, keyId, sodium.to_base64(keyBytes)).catch(() => undefined);
   }
 }
 
@@ -171,6 +301,7 @@ export async function enableOrRotateRoomKey(
   keyStore: RoomKeyStore,
   cipher: LibsodiumContentCipher
 ): Promise<{ currentKeyId: number }> {
+  const store = keyStore.forUser(userIdFromToken(ctx.token));
   const newKeyId = expectedCurrentKeyId + 1;
   const roomKey = sodium.crypto_aead_xchacha20poly1305_ietf_keygen('base64');
   const roomKeyBytes = sodium.from_base64(roomKey);
@@ -186,8 +317,10 @@ export async function enableOrRotateRoomKey(
     body: JSON.stringify({ claimEpoch: { expectedCurrentKeyId }, grants }),
   });
 
-  await keyStore.cacheRoomKey(roomId, newKeyId, roomKey);
+  // Unlock before persisting (T15 fix 1): the epoch is committed server-side
+  // by now, and the cache write is the slow part on Android.
   cipher.setKey(newKeyId, roomKeyBytes);
+  await store.cacheRoomKey(roomId, newKeyId, roomKey);
 
   return result;
 }

@@ -1,4 +1,4 @@
-// Chat-scoped Claude-style palette (spec goal 1). Only the chat screen and its
+// Chat-scoped "Merge teal" palette (spec goal 1). Only the chat screen and its
 // components use these tokens — rooms/account/auth keep `theme`/`darkTheme`.
 // Contrast guarantees (author text on bubble, own text on bubble, send arrow
 // on accent) are enforced in chatTheme.test.ts.
@@ -42,38 +42,39 @@ const radius = { sm: 6, md: 12, lg: 20, bubble: 20, pill: 24 } as const;
 // Order matters: authors are picked by hashing userId into this index, so reordering
 // changes every author's color. Append-only if it ever grows.
 export const authorPalette: readonly AuthorColors[] = [
-  { bubble: '#4A2C2A', name: '#F2A39A', text: '#F5F4EF' }, // red
-  { bubble: '#4A3524', name: '#F0B486', text: '#F5F4EF' }, // orange
-  { bubble: '#463C22', name: '#E6C77A', text: '#F5F4EF' }, // amber
-  { bubble: '#2C4130', name: '#98D3A0', text: '#F5F4EF' }, // green
-  { bubble: '#22403F', name: '#86D1CC', text: '#F5F4EF' }, // teal
-  { bubble: '#26364F', name: '#93B4EE', text: '#F5F4EF' }, // blue
-  { bubble: '#3A2E4F', name: '#BCA6F0', text: '#F5F4EF' }, // violet
-  { bubble: '#4A2A3E', name: '#EE9CC8', text: '#F5F4EF' }, // pink
+  { bubble: '#4A2C2A', name: '#F2A39A', text: '#E8ECF1' }, // red
+  { bubble: '#4A3524', name: '#F0B486', text: '#E8ECF1' }, // orange
+  { bubble: '#463C22', name: '#E6C77A', text: '#E8ECF1' }, // amber
+  { bubble: '#2C4130', name: '#98D3A0', text: '#E8ECF1' }, // green
+  { bubble: '#22403F', name: '#86D1CC', text: '#E8ECF1' }, // teal
+  { bubble: '#26364F', name: '#93B4EE', text: '#E8ECF1' }, // blue
+  { bubble: '#3A2E4F', name: '#BCA6F0', text: '#E8ECF1' }, // violet
+  { bubble: '#4A2A3E', name: '#EE9CC8', text: '#E8ECF1' }, // pink
 ];
 
 export const authorPaletteLight: readonly AuthorColors[] = [
-  { bubble: '#F9DEDB', name: '#A63A2E', text: '#1F1E1C' },
-  { bubble: '#FBE5D3', name: '#9A4F1B', text: '#1F1E1C' },
-  { bubble: '#F6ECCB', name: '#7D6212', text: '#1F1E1C' },
-  { bubble: '#DCEFDF', name: '#2F7A3D', text: '#1F1E1C' },
-  { bubble: '#D5EEEC', name: '#1E7570', text: '#1F1E1C' },
-  { bubble: '#DCE6F7', name: '#2F5FA8', text: '#1F1E1C' },
-  { bubble: '#E7DFF8', name: '#6A49B5', text: '#1F1E1C' },
-  { bubble: '#F8DDEB', name: '#A63A78', text: '#1F1E1C' },
+  { bubble: '#F9DEDB', name: '#A63A2E', text: '#14171C' },
+  { bubble: '#FBE5D3', name: '#9A4F1B', text: '#14171C' },
+  { bubble: '#F6ECCB', name: '#7D6212', text: '#14171C' },
+  { bubble: '#DCEFDF', name: '#2F7A3D', text: '#14171C' },
+  { bubble: '#D5EEEC', name: '#1E7570', text: '#14171C' },
+  { bubble: '#DCE6F7', name: '#2F5FA8', text: '#14171C' },
+  { bubble: '#E7DFF8', name: '#6A49B5', text: '#14171C' },
+  { bubble: '#F8DDEB', name: '#A63A78', text: '#14171C' },
 ];
 
 export const chatDarkTheme: ChatTheme = {
-  bg: '#1F1E1C',
-  surface: '#2A2927',
-  surfaceRaised: '#353431',
-  bubbleOwn: '#3A3936',
-  textPrimary: '#F5F4EF',
-  textSecondary: '#A3A19A',
-  placeholder: '#8A8880',
-  border: '#3D3C38',
-  accent: '#D97757',
-  accentOn: '#FFFFFF',
+  bg: '#121417',
+  surface: '#1C1F24',
+  surfaceRaised: '#262A31',
+  bubbleOwn: '#2B3038',
+  textPrimary: '#E8ECF1',
+  textSecondary: '#9AA3AF',
+  placeholder: '#7C8591',
+  border: '#2F343C',
+  accent: '#2BC2B0',
+  // Dark glyph: white on this teal is only ~2:1.
+  accentOn: '#0A1A18',
   glassFallback: { fill: '#FFFFFF1F', border: '#FFFFFF24' },
   status,
   radius,
@@ -81,16 +82,16 @@ export const chatDarkTheme: ChatTheme = {
 };
 
 export const chatTheme: ChatTheme = {
-  bg: '#FAF9F5',
-  surface: '#F0EEE6',
+  bg: '#F7F8FA',
+  surface: '#ECEFF3',
   surfaceRaised: '#FFFFFF',
-  bubbleOwn: '#EAE7DD',
-  textPrimary: '#1F1E1C',
-  textSecondary: '#6B6962',
-  placeholder: '#8F8C84',
-  border: '#E3E0D6',
+  bubbleOwn: '#E1E6EC',
+  textPrimary: '#14171C',
+  textSecondary: '#5B6470',
+  placeholder: '#848D99',
+  border: '#DDE2E8',
   // Darker than the dark-mode accent so the white send arrow keeps ≥ 3:1.
-  accent: '#C6613F',
+  accent: '#0E7C70',
   accentOn: '#FFFFFF',
   glassFallback: { fill: '#0000000F', border: '#0000001A' },
   status,

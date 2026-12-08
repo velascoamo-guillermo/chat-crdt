@@ -30,7 +30,7 @@ describe('contrastRatio (WCAG 2.x)', () => {
   });
 
   it('is 1 for the same color', () => {
-    expect(contrastRatio('#D97757', '#d97757')).toBeCloseTo(1, 10);
+    expect(contrastRatio('#2BC2B0', '#2bc2b0')).toBeCloseTo(1, 10);
   });
 
   it('is ~4.48 for #777777 on white (classic just-below-AA vector)', () => {
@@ -46,6 +46,6 @@ describe('blendOver (alpha composite)', () => {
 
   it('mixes channels linearly in sRGB (what RN opacity renders)', () => {
     expect(blendOver('#ffffff', '#000000', 0.5)).toBe('#808080');
-    expect(blendOver('#F5F4EF', '#4A2C2A', 0.7)).toBe('#c2b8b4');
+    expect(blendOver('#E8ECF1', '#4A2C2A', 0.7)).toBe('#b9b2b5');
   });
 });

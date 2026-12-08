@@ -139,7 +139,7 @@ export function accessibleLabel(label: string) {
 }
 
 // Hides a decorative glyph from VoiceOver (an SF Symbol Image announces its name,
-// e.g. "asterisk"). Android needs nothing: an Icon without a label has no
+// e.g. "arrow.triangle.merge"). Android needs nothing: an Icon without a label has no
 // contentDescription, so TalkBack skips it.
 export function decorative() {
   return Platform.OS === "android" ? [] : [accessibilityHidden(true)];

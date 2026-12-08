@@ -2,12 +2,12 @@ import { memo } from "react";
 import { StyleSheet } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
-import Asterisk from "@expo/material-symbols/asterisk.xml";
+import Merge from "@expo/material-symbols/merge.xml";
 import { Column, Host, Icon, SerifText, decorative, useChatTheme } from "../ui";
 import { greeting } from "../chat/conversationCopy";
 
-// SF Symbol (iOS) → Material Symbol (Android); same starburst on both.
-const GLYPH = { ios: "asterisk", android: Asterisk } as const;
+// SF Symbol (iOS) → Material Symbol (Android); same merge glyph on both.
+const GLYPH = { ios: "arrow.triangle.merge", android: Merge } as const;
 
 interface Props {
   username?: string;
@@ -16,7 +16,7 @@ interface Props {
   bottom: number;
 }
 
-// Empty-room greeting (spec goal 3): accent glyph above a serif "Welcome back".
+// Empty-room greeting (spec goal 3): accent glyph above a serif "Hi".
 // An overlay over the list's free space rather than a ListEmptyComponent: a
 // flexGrow empty component stays sized to the full list while the keyboard
 // lifts the composer, so the greeting sat under the banner. The overlay rises

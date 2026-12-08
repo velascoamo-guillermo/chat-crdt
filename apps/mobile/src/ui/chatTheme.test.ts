@@ -64,12 +64,23 @@ describe('chatColors(scheme)', () => {
     }
   });
 
-  it('dark canvas is a warm near-black (red channel >= blue, low luminance)', () => {
+  it('dark canvas is a cool near-black (blue channel >= red, low luminance)', () => {
     const bg = chatDarkTheme.bg.slice(1);
     const r = parseInt(bg.slice(0, 2), 16);
     const b = parseInt(bg.slice(4, 6), 16);
-    expect(r).toBeGreaterThanOrEqual(b);
+    expect(b).toBeGreaterThanOrEqual(r);
     expect(r).toBeLessThan(0x30);
+  });
+
+  it('carries no Claude brand hex anywhere in the palettes', () => {
+    const banned = ['#D97757', '#C6613F', '#C96442', '#FAF9F5', '#F0EEE6', '#F5F4EF', '#1F1E1C'];
+    const dump = JSON.stringify([chatTheme, chatDarkTheme, authorPalette, authorPaletteLight]).toLowerCase();
+    for (const hex of banned) expect(dump).not.toContain(hex.toLowerCase());
+  });
+
+  it('uses the Merge teal accents', () => {
+    expect(chatDarkTheme.accent.toLowerCase()).toBe('#2bc2b0');
+    expect(chatTheme.accent.toLowerCase()).toBe('#0e7c70');
   });
 
   it('palettes carry the matching author palette', () => {

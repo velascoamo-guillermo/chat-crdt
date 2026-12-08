@@ -26,6 +26,15 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
 
+# Native build: take a light buildq slot by re-running under it. BUILDQ_DISABLE=1
+# bypasses; no buildq on PATH = run directly.
+if [ -z "${CHATCRDT_QUEUED:-}" ]; then
+  # shellcheck source=../../scripts/lib/buildq.sh
+  source "$MOBILE_DIR/scripts/lib/buildq.sh"
+  CHATCRDT_QUEUED=1 run_queued --light chat-crdt:e2e-build -- "$SCRIPT_DIR/build-e2e.sh" "$@"
+  exit $?
+fi
+
 E2E_TOKEN_FILE="$MOBILE_DIR/.e2e-build-token"
 E2E_TOKEN="$(uuidgen)"
 export EXPO_NO_DOTENV=1

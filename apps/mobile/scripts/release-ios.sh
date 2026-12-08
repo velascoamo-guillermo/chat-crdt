@@ -32,6 +32,8 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MOBILE_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
+# shellcheck source=lib/buildq.sh
+source "$SCRIPT_DIR/lib/buildq.sh"
 
 HOST="${TAILSCALE_HOST:-}"
 if [[ ! "$HOST" =~ ^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$ ]]; then
@@ -71,7 +73,7 @@ if [ "$MODE" = "--check" ]; then
   (cd ios && pod install)
   DERIVED="ios/build/check"
   echo "==> Unsigned Release compile for the iOS Simulator (build $IOS_BUILD_NUMBER)"
-  xcodebuild -workspace ios/chatcrdt.xcworkspace -scheme chatcrdt -configuration Release \
+  run_queued --light chat-crdt:release-ios -- xcodebuild -workspace ios/chatcrdt.xcworkspace -scheme chatcrdt -configuration Release \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath "$DERIVED" \
     CODE_SIGNING_ALLOWED=NO -quiet build
   BUNDLE="$DERIVED/Build/Products/Release-iphonesimulator/chatcrdt.app/main.jsbundle"
@@ -99,4 +101,4 @@ export PATH="$SHIM_DIR:$PATH"
 
 bundle check >/dev/null 2>&1 || bundle install
 echo "==> fastlane ios staging (build $IOS_BUILD_NUMBER, server $HOST)"
-bundle exec fastlane ios staging
+run_queued --light chat-crdt:release-ios -- bundle exec fastlane ios staging

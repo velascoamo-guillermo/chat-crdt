@@ -70,3 +70,11 @@ Passphrase that decrypts the fastlane match certificates repo. Choose one when r
 ```sh
 gh secret set MATCH_PASSWORD "<value>"
 ```
+
+## Build queue (buildq)
+
+On the dev Mac, `scripts/release-ios.sh` (the `--check` xcodebuild compile and the
+fastlane build) and the Maestro e2e scripts go through the machine-wide `buildq` queue:
+builds are light jobs (up to 2 at once), Maestro runs are heavy (alone). `buildq status`
+shows who holds it. If `buildq` isn't on PATH the commands run directly; set
+`BUILDQ_DISABLE=1` to bypass it. Exit 75 means the queue wait timed out (`BUILDQ_TIMEOUT=<seconds>` sets the wait, default 2700).

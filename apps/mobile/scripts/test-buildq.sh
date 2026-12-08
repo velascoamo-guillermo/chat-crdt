@@ -20,4 +20,16 @@ run "$EMPTY" "" lbl -- sh -c 'echo hi >"'"$TMP"'/out"'; check "absent runs the c
 for c in 0 1 75; do run "$STUB" "" lbl -- sh -c "exit $c"; check "propagates $c" $c $?; done
 run "$STUB" "" lbl -- sh -c 'exit 75'; check "75 reported" 1 "$(grep -c 'buildq' "$TMP/err")"
 rm -f "$TMP/args"; run "$STUB" "BUILDQ_DISABLE=1" lbl -- sh -c 'exit 3'; check "bypass rc" 3 $?; check "bypass skips buildq" "" "$(cat "$TMP/args" 2>/dev/null)"
+
+# Caller wiring: stub buildq records its args and does NOT run the command.
+MOBILE="$(cd "$HERE/.." && pwd)"
+printf '#!/bin/sh\necho "$@" > "%s/cargs"\nexit ${STUB_RC:-0}\n' "$TMP" > "$STUB/buildq-rec"; mv "$STUB/buildq-rec" "$TMP/rec"; chmod +x "$TMP/rec"
+mkdir -p "$TMP/recbin"; cp "$TMP/rec" "$TMP/recbin/buildq"
+caller() { env -i HOME="$HOME" PATH="$TMP/recbin:/usr/bin:/bin" $1 bash "${@:2}" 2>"$TMP/err" >/dev/null; }
+rm -f "$TMP/cargs"; caller "" "$MOBILE/.maestro/run.sh"; check "run.sh rc" 0 $?
+check "run.sh heavy+label" "--label chat-crdt:maestro -- $MOBILE/.maestro/run.sh" "$(cat "$TMP/cargs")"
+rm -f "$TMP/cargs"; caller "" "$MOBILE/.maestro/scripts/build-e2e.sh" ios X; check "build-e2e rc" 0 $?
+check "build-e2e light+label" "--light --label chat-crdt:e2e-build -- $MOBILE/.maestro/scripts/build-e2e.sh ios X" "$(cat "$TMP/cargs")"
+caller "STUB_RC=75" "$MOBILE/.maestro/run.sh"; check "run.sh set -e propagates 75" 75 $?
+check "run.sh prints 75 explanation under set -e" 1 "$(grep -c 'queue wait timed out' "$TMP/err")"
 exit $fails

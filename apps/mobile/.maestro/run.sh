@@ -57,7 +57,7 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 if [ -z "${CHATCRDT_QUEUED:-}" ]; then
   # shellcheck source=../scripts/lib/buildq.sh
   source "$SCRIPT_DIR/../scripts/lib/buildq.sh"
-  CHATCRDT_QUEUED=1 run_queued chat-crdt:maestro -- "$0" "$@"
+  CHATCRDT_QUEUED=1 run_queued chat-crdt:maestro -- "$SCRIPT_DIR/run.sh" "$@"
   exit $?
 fi
 SERVER_CTL="$SCRIPT_DIR/scripts/server-ctl.sh"

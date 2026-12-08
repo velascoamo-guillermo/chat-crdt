@@ -98,4 +98,4 @@ Two checks, both covered by tests that fail if they're unhooked
 beside a heavy job), so e2e runs and builds from different repos and agents don't fight
 over CPU and simulators. `buildq status` shows who holds the queue. Without `buildq` on
 PATH (CI, other machines) the scripts run directly. `BUILDQ_DISABLE=1` bypasses the queue.
-Exit 75 means the queue wait timed out and nothing ran. Helper: `scripts/lib/buildq.sh`.
+Exit 75 means the queue wait timed out and nothing ran (`BUILDQ_TIMEOUT=<seconds>` sets the wait, default 2700). Helper: `scripts/lib/buildq.sh`.

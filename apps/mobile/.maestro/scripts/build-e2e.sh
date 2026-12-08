@@ -31,7 +31,7 @@ ROOT_DIR="$(cd "$MOBILE_DIR/../.." && pwd)"
 if [ -z "${CHATCRDT_QUEUED:-}" ]; then
   # shellcheck source=../../scripts/lib/buildq.sh
   source "$MOBILE_DIR/scripts/lib/buildq.sh"
-  CHATCRDT_QUEUED=1 run_queued --light chat-crdt:e2e-build -- "$0" "$@"
+  CHATCRDT_QUEUED=1 run_queued --light chat-crdt:e2e-build -- "$SCRIPT_DIR/build-e2e.sh" "$@"
   exit $?
 fi
 

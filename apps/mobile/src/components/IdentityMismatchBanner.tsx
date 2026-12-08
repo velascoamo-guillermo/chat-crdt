@@ -56,7 +56,7 @@ export const IdentityMismatchBanner = memo(function IdentityMismatchBanner({ roo
         <Text textStyle={{ fontSize: 15, fontWeight: "600", color: t.textPrimary }}>{COPY.title}</Text>
         <Text textStyle={{ fontSize: 13, color: t.textSecondary }}>{failed ? COPY.failed : COPY.body}</Text>
         <Button variant="text" onPress={busy ? undefined : handleReset} modifiers={glassActionPill(t.accent)}>
-          <Text textStyle={{ fontSize: 14, fontWeight: "600", color: t.accentOn }}>
+          <Text textStyle={{ fontSize: 14, fontWeight: "600", color: t.textPrimary }}>
             {busy ? COPY.resetting : COPY.action}
           </Text>
         </Button>

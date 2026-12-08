@@ -12,7 +12,6 @@ export {
 } from '@expo/ui';
 export { AppTextInput } from './AppTextInput';
 export type { AppTextInputProps } from './AppTextInput.types';
-export { theme, darkTheme, statusColor, type Theme } from './theme';
 export { useUITheme } from './useUITheme';
 export {
   chatTheme,

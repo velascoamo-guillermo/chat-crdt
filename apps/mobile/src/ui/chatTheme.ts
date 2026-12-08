@@ -1,5 +1,5 @@
-// Chat-scoped "Merge teal" palette (spec goal 1). Only the chat screen and its
-// components use these tokens — rooms/account/auth keep `theme`/`darkTheme`.
+// "Merge teal" palette: the single colour source for the whole app (chat,
+// rooms, account, auth, navigation header).
 // Contrast guarantees (author text on bubble, own text on bubble, send arrow
 // on accent) are enforced in chatTheme.test.ts.
 
@@ -31,10 +31,18 @@ export type ChatTheme = {
   authors: readonly AuthorColors[];
 };
 
-const status = {
+// Semantic connection colours, one set per scheme so each reads >= 3:1 on the
+// canvas (dots) and offline reads >= 4.5:1 as error text.
+const statusDark = {
   connected: '#22c55e',
   connecting: '#f59e0b',
   offline: '#ef4444',
+} as const;
+
+const statusLight = {
+  connected: '#15803d',
+  connecting: '#b45309',
+  offline: '#b91c1c',
 } as const;
 
 const radius = { sm: 6, md: 12, lg: 20, bubble: 20, pill: 24 } as const;
@@ -48,8 +56,8 @@ export const authorPalette: readonly AuthorColors[] = [
   { bubble: '#2C4130', name: '#98D3A0', text: '#E8ECF1' }, // green
   { bubble: '#22403F', name: '#86D1CC', text: '#E8ECF1' }, // teal
   { bubble: '#26364F', name: '#93B4EE', text: '#E8ECF1' }, // blue
-  { bubble: '#3A2E4F', name: '#BCA6F0', text: '#E8ECF1' }, // violet
-  { bubble: '#4A2A3E', name: '#EE9CC8', text: '#E8ECF1' }, // pink
+  { bubble: '#322E40', name: '#B3A8D9', text: '#E8ECF1' }, // violet
+  { bubble: '#40303A', name: '#DDA5C0', text: '#E8ECF1' }, // pink
 ];
 
 export const authorPaletteLight: readonly AuthorColors[] = [
@@ -59,8 +67,8 @@ export const authorPaletteLight: readonly AuthorColors[] = [
   { bubble: '#DCEFDF', name: '#2F7A3D', text: '#14171C' },
   { bubble: '#D5EEEC', name: '#1E7570', text: '#14171C' },
   { bubble: '#DCE6F7', name: '#2F5FA8', text: '#14171C' },
-  { bubble: '#E7DFF8', name: '#6A49B5', text: '#14171C' },
-  { bubble: '#F8DDEB', name: '#A63A78', text: '#14171C' },
+  { bubble: '#E9E5F2', name: '#6B5BA6', text: '#14171C' },
+  { bubble: '#F3E2EA', name: '#A24B7A', text: '#14171C' },
 ];
 
 export const chatDarkTheme: ChatTheme = {
@@ -76,7 +84,7 @@ export const chatDarkTheme: ChatTheme = {
   // Dark glyph: white on this teal is only ~2:1.
   accentOn: '#0A1A18',
   glassFallback: { fill: '#FFFFFF1F', border: '#FFFFFF24' },
-  status,
+  status: statusDark,
   radius,
   authors: authorPalette,
 };
@@ -94,7 +102,7 @@ export const chatTheme: ChatTheme = {
   accent: '#0E7C70',
   accentOn: '#FFFFFF',
   glassFallback: { fill: '#0000000F', border: '#0000001A' },
-  status,
+  status: statusLight,
   radius,
   authors: authorPaletteLight,
 };

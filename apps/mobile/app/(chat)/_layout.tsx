@@ -38,6 +38,10 @@ export default function ChatLayout() {
           headerShown: true,
           title: "Rooms",
           headerTitleAlign: "center",
+          headerStyle: { backgroundColor: t.bg },
+          headerTintColor: t.textPrimary,
+          headerTitleStyle: { color: t.textPrimary },
+          headerShadowVisible: false,
           contentStyle: { backgroundColor: t.bg },
         }}
       />

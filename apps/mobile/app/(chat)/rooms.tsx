@@ -141,7 +141,7 @@ export default function RoomsScreen() {
             <Icon name="arrow.right.circle" size={18} color={t.textPrimary} />
           </Button>
           <Button variant="text" onPress={handleCreate} modifiers={inlinePillButton(t.accent)}>
-            <Icon name="plus" size={18} color="#ffffff" />
+            <Icon name="plus" size={18} color={t.textPrimary} />
           </Button>
         </Row>
       </Host>

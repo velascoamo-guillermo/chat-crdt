@@ -11,7 +11,6 @@ import {
   Button,
   useNativeState,
   useUITheme,
-  darkTheme as theme,
   pillButton,
 } from "../../src/ui";
 
@@ -82,13 +81,13 @@ export default function RegisterScreen() {
           <Button
             variant="text"
             onPress={handleRegister}
-            modifiers={pillButton(theme.accent)}
+            modifiers={pillButton(t.accent)}
           >
             <Text
               textStyle={{
                 fontSize: 16,
                 fontWeight: "600",
-                color: theme.textPrimary,
+                color: t.textPrimary,
               }}
             >
               {loading ? "Creating…" : "Register"}

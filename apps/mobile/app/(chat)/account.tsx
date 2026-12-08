@@ -101,10 +101,10 @@ export default function AccountScreen() {
               <Icon
                 name="rectangle.portrait.and.arrow.right"
                 size={18}
-                color="#ffffff"
+                color={t.textPrimary}
               />
               <Text
-                textStyle={{ fontSize: 17, fontWeight: "600", color: "#ffffff" }}
+                textStyle={{ fontSize: 17, fontWeight: "600", color: t.textPrimary }}
               >
                 Log out
               </Text>

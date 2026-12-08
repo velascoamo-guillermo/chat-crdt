@@ -1,15 +1,15 @@
-import { useColorScheme } from "react-native";
-import { theme, darkTheme, type Theme } from "./theme";
+import { useChatTheme } from "./useChatTheme";
+import type { ChatTheme } from "./chatTheme";
 
 /**
- * Returns the palette for the current system appearance.
+ * The app-wide palette for the current system appearance — the same Merge teal
+ * source the chat screen uses (chatTheme.ts); kept as a name for the non-chat
+ * screens.
  *
  * expo/ui native components on Android render with Compose's default *light*
- * scheme and do not follow the system — and the `Host` does not propagate a
- * Compose theme to nested children. So light/dark must be driven explicitly
- * from JS. On iOS SwiftUI islands already adapt, but using the same palette
- * keeps both platforms consistent and deterministic.
+ * scheme and do not follow the system, so light/dark is driven explicitly
+ * from JS.
  */
-export function useUITheme(): Theme {
-  return useColorScheme() === "dark" ? darkTheme : theme;
+export function useUITheme(): ChatTheme {
+  return useChatTheme();
 }

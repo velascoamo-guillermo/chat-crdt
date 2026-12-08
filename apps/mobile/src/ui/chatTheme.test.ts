@@ -7,8 +7,9 @@ import {
   authorPaletteLight,
   type ChatTheme,
 } from './chatTheme';
-import { contrastRatio } from './contrast';
-import { theme, darkTheme } from './theme';
+import { blendOver, contrastRatio } from './contrast';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 const COLOR_KEYS = [
   'bg',
@@ -141,24 +142,84 @@ describe('chat theme contrast', () => {
   }
 });
 
-describe('global theme untouched (rooms/account/auth keep current palette)', () => {
-  it('light theme keys unchanged', () => {
-    expect({ accent: theme.accent, bg: theme.bg, surface: theme.surface, textPrimary: theme.textPrimary, border: theme.border }).toEqual({
-      accent: '#0066ff',
-      bg: '#ffffff',
-      surface: '#f0f0f0',
-      textPrimary: '#111111',
-      border: '#eeeeee',
-    });
+
+const BOTH = [
+  ['dark', chatDarkTheme],
+  ['light', chatTheme],
+] as const;
+
+describe('single colour source (T21)', () => {
+  it('the legacy iOS-blue palette file is gone', () => {
+    expect(existsSync(join(import.meta.dir, 'theme.ts'))).toBe(false);
   });
 
-  it('dark theme keys unchanged', () => {
-    expect({ accent: darkTheme.accent, bg: darkTheme.bg, surface: darkTheme.surface, textPrimary: darkTheme.textPrimary, border: darkTheme.border }).toEqual({
-      accent: '#0066ff',
-      bg: '#0a0a0a',
-      surface: '#1c1c1e',
-      textPrimary: '#ffffff',
-      border: '#2c2c2e',
-    });
+  it('no iOS-blue hex anywhere in app/ or src/', () => {
+    const root = join(import.meta.dir, '..', '..');
+    const offenders: string[] = [];
+    const walk = (dir: string): void => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(name) && !name.endsWith('chatTheme.test.ts')) {
+          const src = readFileSync(full, 'utf8').toLowerCase();
+          if (src.includes('#0066ff') || src.includes('#007aff')) offenders.push(full);
+        }
+      }
+    };
+    walk(join(root, 'app'));
+    walk(join(root, 'src'));
+    expect(offenders).toEqual([]);
   });
+});
+
+describe('screens primary button + banner pill', () => {
+  for (const [name, t] of BOTH) {
+    it(`${name}: accentOn on accent >= 4.5 (login/register/rooms primary, 16-17pt semibold)`, () => {
+      expect(contrastRatio(t.accentOn, t.accent)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it(`${name}: banner pill label stays >= 4.5 on the translucent accent glass (18%-50% over bg/surface)`, () => {
+      for (const base of [t.bg, t.surface, t.surfaceRaised]) {
+        for (const alpha of [0.18, 0.35, 0.5]) {
+          const fill = blendOver(t.accent, base, alpha);
+          const ratio = contrastRatio(t.textPrimary, fill);
+          if (ratio < 4.5) throw new Error(`${name} label ${t.textPrimary} on ${fill} (${base}@${alpha}) = ${ratio.toFixed(2)}`);
+        }
+      }
+    });
+
+    it(`${name}: status dots read >= 3:1 on bg and surface`, () => {
+      for (const k of ['connected', 'connecting', 'offline'] as const) {
+        for (const base of [t.bg, t.surface]) {
+          const ratio = contrastRatio(t.status[k], base);
+          if (ratio < 3) throw new Error(`${name} status.${k} ${t.status[k]} on ${base} = ${ratio.toFixed(2)}`);
+        }
+      }
+    });
+
+    it(`${name}: error text (status.offline) >= 4.5 on bg; Log-out label stays >= 4.5 on its translucent red glass`, () => {
+      expect(contrastRatio(t.status.offline, t.bg)).toBeGreaterThanOrEqual(4.5);
+      for (const alpha of [0.18, 0.5]) {
+        const fill = blendOver(t.status.offline, t.surface, alpha);
+        expect(contrastRatio(t.textPrimary, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
+
+describe('author hues sit with the cool slate palette (T21)', () => {
+  const chroma = (hex: string): number => {
+    const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return (Math.max(...v) - Math.min(...v)) / 255;
+  };
+  for (const idx of [6, 7]) {
+    it(`dark[${idx}] (violet/pink): name chroma <= 0.24, bubble chroma <= 0.10`, () => {
+      expect(chroma(authorPalette[idx].name)).toBeLessThanOrEqual(0.24);
+      expect(chroma(authorPalette[idx].bubble)).toBeLessThanOrEqual(0.1);
+    });
+    it(`light[${idx}] (violet/pink): name chroma <= 0.35, bubble chroma <= 0.08`, () => {
+      expect(chroma(authorPaletteLight[idx].name)).toBeLessThanOrEqual(0.35);
+      expect(chroma(authorPaletteLight[idx].bubble)).toBeLessThanOrEqual(0.08);
+    });
+  }
 });

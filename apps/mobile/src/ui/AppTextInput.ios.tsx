@@ -15,7 +15,7 @@ import {
   type ModifierConfig,
 } from "@expo/ui/swift-ui/modifiers";
 import type { ComponentProps } from "react";
-import { darkTheme as theme } from "./theme";
+import { useChatTheme } from "./useChatTheme";
 import type { AppTextInputProps } from "./AppTextInput.types";
 
 const CAPITALIZATION = {
@@ -34,7 +34,7 @@ export function AppTextInput({
   placeholderColor,
   color,
   fontSize = 16,
-  accentColor = theme.accent,
+  accentColor,
   autoCapitalize = "sentences",
   keyboardType = "default",
   secureTextEntry = false,
@@ -45,10 +45,11 @@ export function AppTextInput({
   glassEffect = true,
   bare = false,
 }: AppTextInputProps) {
+  const theme = useChatTheme();
   // Only force `tint` (accent). Leave text/placeholder unset so SwiftUI uses
   // its system semantic colors (`Color.primary` / secondary), which adapt to
   // light/dark mode automatically. Callers can still override per-field.
-  const modifiers: ModifierConfig[] = [tint(accentColor), font({ size: fontSize })];
+  const modifiers: ModifierConfig[] = [tint(accentColor ?? theme.accent), font({ size: fontSize })];
   if (color) modifiers.push(foregroundStyle(color));
   // Bare (caller draws the surface) vs glass capsule (default) vs
   // Material-style rounded border outline.

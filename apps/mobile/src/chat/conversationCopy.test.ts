@@ -3,16 +3,16 @@ import { greeting, typingLabel, typingPeers } from './conversationCopy';
 
 describe('greeting', () => {
   it('greets the user by name', () => {
-    expect(greeting('ana')).toBe('Welcome back, ana');
+    expect(greeting('ana')).toBe('Hi, ana');
   });
   it('trims the name', () => {
-    expect(greeting('  ana ')).toBe('Welcome back, ana');
+    expect(greeting('  ana ')).toBe('Hi, ana');
   });
   it('falls back without a name', () => {
-    expect(greeting(undefined)).toBe('Welcome back');
+    expect(greeting(undefined)).toBe('Hi');
   });
   it('falls back on a blank name', () => {
-    expect(greeting('   ')).toBe('Welcome back');
+    expect(greeting('   ')).toBe('Hi');
   });
 });
 

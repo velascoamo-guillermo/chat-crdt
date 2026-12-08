@@ -1,10 +1,10 @@
 // Pure copy for the conversation surface: the empty-room greeting and the
 // typing indicator label (spec goals 3 and 5).
 
-/** "Welcome back, {name}" — bare "Welcome back" when the name is missing or blank. */
+/** "Hi, {name}" — bare "Hi" when the name is missing or blank. */
 export function greeting(username?: string): string {
   const name = username?.trim();
-  return name ? `Welcome back, ${name}` : 'Welcome back';
+  return name ? `Hi, ${name}` : 'Hi';
 }
 
 /** Typing line for the given peers; "" when nobody types (the indicator renders nothing). */

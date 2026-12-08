@@ -50,3 +50,8 @@ export { SerifText } from './SerifText';
 export type { SerifTextProps } from './SerifText.types';
 export { ThinkingRow } from './ThinkingRow';
 export type { ThinkingRowProps } from './ThinkingRow.types';
+export {
+  tintedPillLabel,
+  actionPillLabel,
+  linkColor,
+} from './pillLabels';

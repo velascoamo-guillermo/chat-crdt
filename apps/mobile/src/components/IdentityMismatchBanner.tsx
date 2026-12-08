@@ -1,6 +1,6 @@
 import { memo, useCallback, useState } from "react";
-import { Alert, StyleSheet } from "react-native";
-import { Button, Column, Host, Text, glassActionPill, glassCard, useChatTheme } from "../ui";
+import { Alert, Platform, StyleSheet } from "react-native";
+import { Button, Column, Host, Text, glassActionPill, glassCard, useChatTheme, actionPillLabel } from "../ui";
 import { useAuthStore } from "../store/auth.store";
 import { useRoomE2eeState } from "../store/rooms.store";
 import { IDENTITY_BANNER_COPY as COPY, resetDeviceKeyFlow, showIdentityBanner } from "../chat/identityBanner";
@@ -56,7 +56,7 @@ export const IdentityMismatchBanner = memo(function IdentityMismatchBanner({ roo
         <Text textStyle={{ fontSize: 15, fontWeight: "600", color: t.textPrimary }}>{COPY.title}</Text>
         <Text textStyle={{ fontSize: 13, color: t.textSecondary }}>{failed ? COPY.failed : COPY.body}</Text>
         <Button variant="text" onPress={busy ? undefined : handleReset} modifiers={glassActionPill(t.accent)}>
-          <Text textStyle={{ fontSize: 14, fontWeight: "600", color: t.textPrimary }}>
+          <Text textStyle={{ fontSize: 14, fontWeight: "600", color: actionPillLabel(t, Platform.OS === "android" ? "android" : "ios") }}>
             {busy ? COPY.resetting : COPY.action}
           </Text>
         </Button>

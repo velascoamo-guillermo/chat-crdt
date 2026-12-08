@@ -12,6 +12,8 @@ import {
   useNativeState,
   useUITheme,
   pillButton,
+  tintedPillLabel,
+  linkColor,
 } from "../../src/ui";
 
 export default function RegisterScreen() {
@@ -49,7 +51,7 @@ export default function RegisterScreen() {
   }, [email, username, password, register]);
 
   return (
-    <KeyboardAvoidingView style={[styles.container]} behavior="padding">
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: t.bg }]} behavior="padding">
       <Host matchContents={{ vertical: true }}>
         <Column spacing={14} style={{ padding: 24 }}>
           <Text
@@ -87,17 +89,17 @@ export default function RegisterScreen() {
               textStyle={{
                 fontSize: 16,
                 fontWeight: "600",
-                color: t.textPrimary,
+                color: tintedPillLabel(t),
               }}
             >
               {loading ? "Creating…" : "Register"}
             </Text>
           </Button>
-          <Button
-            variant="text"
-            label="Have an account? Login"
-            onPress={() => router.back()}
-          />
+          <Button variant="text" onPress={() => router.back()}>
+            <Text textStyle={{ fontSize: 15, fontWeight: "500", color: linkColor(t), textAlign: "center" }}>
+              Have an account? Login
+            </Text>
+          </Button>
         </Column>
       </Host>
     </KeyboardAvoidingView>

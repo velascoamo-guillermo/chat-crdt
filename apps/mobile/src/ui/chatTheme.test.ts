@@ -8,6 +8,7 @@ import {
   type ChatTheme,
 } from './chatTheme';
 import { blendOver, contrastRatio } from './contrast';
+import { actionPillAlphas, actionPillLabel, linkColor, tintedPillAlphas, tintedPillLabel, type PillOs } from './pillLabels';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -173,19 +174,44 @@ describe('single colour source (T21)', () => {
 });
 
 describe('screens primary button + banner pill', () => {
-  for (const [name, t] of BOTH) {
-    it(`${name}: accentOn on accent >= 4.5 (login/register/rooms primary, 16-17pt semibold)`, () => {
-      expect(contrastRatio(t.accentOn, t.accent)).toBeGreaterThanOrEqual(4.5);
-    });
+  const OSES: PillOs[] = ['ios', 'android'];
+  const BASES = (t: ChatTheme): string[] => [t.bg, t.surface, t.surfaceRaised];
 
-    it(`${name}: banner pill label stays >= 4.5 on the translucent accent glass (18%-50% over bg/surface)`, () => {
-      for (const base of [t.bg, t.surface, t.surfaceRaised]) {
-        for (const alpha of [0.18, 0.35, 0.5]) {
-          const fill = blendOver(t.accent, base, alpha);
-          const ratio = contrastRatio(t.textPrimary, fill);
-          if (ratio < 4.5) throw new Error(`${name} label ${t.textPrimary} on ${fill} (${base}@${alpha}) = ${ratio.toFixed(2)}`);
+  for (const [name, t] of BOTH) {
+    for (const os of OSES) {
+      it(`${name}/${os}: primary button label (pillButton accent) >= 4.5 on the drawn fill`, () => {
+        for (const base of BASES(t)) {
+          for (const a of tintedPillAlphas(os)) {
+            const fill = blendOver(t.accent, base, a);
+            const r = contrastRatio(tintedPillLabel(t), fill);
+            if (r < 4.5) throw new Error(`${name}/${os} ${tintedPillLabel(t)} on ${fill} (${base}@${a}) = ${r.toFixed(2)}`);
+          }
         }
-      }
+      });
+
+      it(`${name}/${os}: banner Reset label (glassActionPill accent) >= 4.5 on the drawn fill, incl. Android 100%`, () => {
+        for (const base of BASES(t)) {
+          for (const a of actionPillAlphas(os)) {
+            const fill = blendOver(t.accent, base, a);
+            const r = contrastRatio(actionPillLabel(t, os), fill);
+            if (r < 4.5) throw new Error(`${name}/${os} ${actionPillLabel(t, os)} on ${fill} (${base}@${a}) = ${r.toFixed(2)}`);
+          }
+        }
+      });
+
+      it(`${name}/${os}: Log-out label (pillButton status.offline) >= 4.5 on the drawn fill`, () => {
+        for (const base of BASES(t)) {
+          for (const a of tintedPillAlphas(os)) {
+            const fill = blendOver(t.status.offline, base, a);
+            const r = contrastRatio(tintedPillLabel(t), fill);
+            if (r < 4.5) throw new Error(`${name}/${os} ${tintedPillLabel(t)} on ${fill} (${base}@${a}) = ${r.toFixed(2)}`);
+          }
+        }
+      });
+    }
+
+    it(`${name}: Register/Login text links >= 4.5 on bg`, () => {
+      expect(contrastRatio(linkColor(t), t.bg)).toBeGreaterThanOrEqual(4.5);
     });
 
     it(`${name}: status dots read >= 3:1 on bg and surface`, () => {
@@ -197,14 +223,23 @@ describe('screens primary button + banner pill', () => {
       }
     });
 
-    it(`${name}: error text (status.offline) >= 4.5 on bg; Log-out label stays >= 4.5 on its translucent red glass`, () => {
+    it(`${name}: error text (status.offline) >= 4.5 on bg`, () => {
       expect(contrastRatio(t.status.offline, t.bg)).toBeGreaterThanOrEqual(4.5);
-      for (const alpha of [0.18, 0.5]) {
-        const fill = blendOver(t.status.offline, t.surface, alpha);
-        expect(contrastRatio(t.textPrimary, fill)).toBeGreaterThanOrEqual(4.5);
-      }
     });
   }
+
+  it('screens use the helpers and set theme bg (no stale pairs)', () => {
+    const read = (p: string): string => readFileSync(join(__dirname, '..', '..', p), 'utf8');
+    for (const f of ['app/(auth)/login.tsx', 'app/(auth)/register.tsx']) {
+      const src = read(f);
+      expect(src).toContain('tintedPillLabel(t)');
+      expect(src).toContain('linkColor(t)');
+      expect(src).toContain('backgroundColor: t.bg');
+    }
+    expect(read('app/(chat)/account.tsx')).toContain('tintedPillLabel(t)');
+    expect(read('app/(chat)/rooms.tsx')).toContain('tintedPillLabel(t)');
+    expect(read('src/components/IdentityMismatchBanner.tsx')).toContain('actionPillLabel(t, Platform.OS');
+  });
 });
 
 describe('author hues sit with the cool slate palette (T21)', () => {

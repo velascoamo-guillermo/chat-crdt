@@ -12,6 +12,7 @@ import {
   useNativeState,
   useUITheme,
   inlinePillButton,
+  tintedPillLabel,
 } from "../../src/ui";
 
 // Room list: create + join flows against the server's REST endpoints
@@ -141,7 +142,7 @@ export default function RoomsScreen() {
             <Icon name="arrow.right.circle" size={18} color={t.textPrimary} />
           </Button>
           <Button variant="text" onPress={handleCreate} modifiers={inlinePillButton(t.accent)}>
-            <Icon name="plus" size={18} color={t.textPrimary} />
+            <Icon name="plus" size={18} color={tintedPillLabel(t)} />
           </Button>
         </Row>
       </Host>

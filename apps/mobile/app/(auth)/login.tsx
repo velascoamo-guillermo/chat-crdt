@@ -12,6 +12,8 @@ import {
   useNativeState,
   useUITheme,
   pillButton,
+  tintedPillLabel,
+  linkColor,
 } from "../../src/ui";
 
 export default function LoginScreen() {
@@ -44,7 +46,7 @@ export default function LoginScreen() {
   }, [email, password, login, loading]);
 
   return (
-    <KeyboardAvoidingView style={[styles.container]} behavior="padding">
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: t.bg }]} behavior="padding">
       <Host matchContents={{ vertical: true }}>
         <Column spacing={14} style={{ padding: 24 }}>
           <Text
@@ -79,17 +81,17 @@ export default function LoginScreen() {
               textStyle={{
                 fontSize: 16,
                 fontWeight: "600",
-                color: t.textPrimary,
+                color: tintedPillLabel(t),
               }}
             >
               {loading ? "Logging in…" : "Login"}
             </Text>
           </Button>
-          <Button
-            variant="text"
-            label="No account? Register"
-            onPress={() => router.push("/(auth)/register")}
-          />
+          <Button variant="text" onPress={() => router.push("/(auth)/register")}>
+            <Text textStyle={{ fontSize: 15, fontWeight: "500", color: linkColor(t), textAlign: "center" }}>
+              No account? Register
+            </Text>
+          </Button>
         </Column>
       </Host>
     </KeyboardAvoidingView>

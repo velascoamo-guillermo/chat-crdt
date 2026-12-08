@@ -12,6 +12,7 @@ import {
   Icon,
   useUITheme,
   pillButton,
+  tintedPillLabel,
 } from "../../src/ui";
 
 // Account formSheet: identity summary + logout. Presented as an iOS sheet from
@@ -101,10 +102,10 @@ export default function AccountScreen() {
               <Icon
                 name="rectangle.portrait.and.arrow.right"
                 size={18}
-                color={t.textPrimary}
+                color={tintedPillLabel(t)}
               />
               <Text
-                textStyle={{ fontSize: 17, fontWeight: "600", color: t.textPrimary }}
+                textStyle={{ fontSize: 17, fontWeight: "600", color: tintedPillLabel(t) }}
               >
                 Log out
               </Text>

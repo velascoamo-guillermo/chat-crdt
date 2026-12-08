@@ -90,3 +90,12 @@ Two checks, both covered by tests that fail if they're unhooked
   token inputs of that task, so it re-bundles. It also fails a release bundle that
   carries the readout marker outside the e2e build, and an e2e bundle that lacks
   it. iOS re-bundles on every build, so Metro's guard always runs there.
+
+## Build queue (buildq)
+
+`run.sh` runs as a heavy `buildq` job (`chat-crdt:maestro`, alone on the machine) and
+`scripts/build-e2e.sh` as a light one (`chat-crdt:e2e-build`, up to 2 at once, never
+beside a heavy job), so e2e runs and builds from different repos and agents don't fight
+over CPU and simulators. `buildq status` shows who holds the queue. Without `buildq` on
+PATH (CI, other machines) the scripts run directly. `BUILDQ_DISABLE=1` bypasses the queue.
+Exit 75 means the queue wait timed out and nothing ran. Helper: `scripts/lib/buildq.sh`.
